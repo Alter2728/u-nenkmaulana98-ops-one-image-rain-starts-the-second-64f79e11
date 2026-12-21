@@ -37,6 +37,11 @@ MAX_DIM = 1024
 def check(data: bytes) -> tuple[int, int]:
     assert 0 < len(data) <= MAX_BYTES, f"gate: {len(data)} bytes"
     assert data[:8] == b"\x89PNG\r\n\x1a\n", "gate: whole PNG start"
+    # The first chunk must be a 13-byte IHDR; a truncated or swapped
+    # asset that merely starts with the PNG magic fails here instead
+    # of reaching the judge as a broken image.
+    assert data[12:16] == b"IHDR", "gate: first chunk is IHDR"
+    assert struct.unpack(">I", data[8:12])[0] == 13, "gate: IHDR length"
     assert b"IEND" in data[-16:], "gate: whole PNG end"
     width, height = struct.unpack(">II", data[16:24])
     assert 0 < width <= MAX_DIM and 0 < height <= MAX_DIM, (width, height)
